@@ -1,10 +1,26 @@
 import React from 'react'
-import { Calendar, Users, Activity, Settings, Menu } from 'lucide-react'
+import { Calendar, Users, Activity, Settings, Menu, UserCircle } from 'lucide-react'
 
-export const AppLayout = ({ children }: { children: React.ReactNode }) => {
+interface AppLayoutProps {
+  children: React.ReactNode;
+  currentView?: string;
+  onNavigate?: (view: 'dashboard' | 'settings' | 'patients' | 'appointments' | 'account') => void;
+}
+
+export const AppLayout = ({ children, currentView = 'dashboard', onNavigate }: AppLayoutProps) => {
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false)
 
-  const navClass = "w-full flex items-center space-x-3 px-4 py-3 rounded-[10px] text-brand-slate hover:bg-brand-offwhite hover:text-brand-navy transition-colors";
+  const navItems = [
+    { id: 'dashboard', icon: Activity, label: 'Dashboard' },
+    { id: 'appointments', icon: Calendar, label: 'Appointments' },
+    { id: 'patients', icon: Users, label: 'Patients' },
+    { id: 'settings', icon: Settings, label: 'Settings' },
+  ] as const
+
+  const handleNavigation = (id: any) => {
+    if (onNavigate) onNavigate(id)
+    setMobileMenuOpen(false) 
+  }
 
   return (
     <div className="min-h-screen flex flex-col md:flex-row bg-brand-offwhite">
@@ -19,31 +35,47 @@ export const AppLayout = ({ children }: { children: React.ReactNode }) => {
       {/* Sidebar (Desktop) / Dropdown (Mobile) */}
       <nav className={`
         ${mobileMenuOpen ? 'block' : 'hidden'} 
-        md:block w-full md:w-64 bg-white border-r border-brand-border p-4 shrink-0
+        md:flex flex-col w-full md:w-64 bg-white border-r border-brand-border p-4 shrink-0
       `}>
         <div className="hidden md:block font-bold text-brand-navy text-2xl mb-8 px-4">
           Dentiq<span className="text-brand-teal">.</span>
         </div>
         
-        <div className="space-y-2">
-          <button className={navClass}>
-            <Activity className="w-5 h-5" />
-            <span className="font-medium">Dashboard</span>
-          </button>
-          
-          <button className={navClass}>
-            <Calendar className="w-5 h-5" />
-            <span className="font-medium">Appointments</span>
-          </button>
-          
-          <button className={navClass}>
-            <Users className="w-5 h-5" />
-            <span className="font-medium">Patients</span>
-          </button>
-          
-          <button className={navClass}>
-            <Settings className="w-5 h-5" />
-            <span className="font-medium">Settings</span>
+        {/* Main Navigation Links */}
+        <div className="space-y-2 flex-1">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = currentView === item.id;
+            
+            return (
+              <button 
+                key={item.id} 
+                onClick={() => handleNavigation(item.id)}
+                className={`w-full flex items-center space-x-3 px-4 py-3 rounded-[10px] transition-colors ${
+                  isActive 
+                    ? 'bg-brand-offwhite text-brand-techblue font-semibold' 
+                    : 'text-brand-slate hover:bg-brand-offwhite hover:text-brand-navy font-medium'
+                }`}
+              >
+                <Icon className="w-5 h-5" />
+                <span>{item.label}</span>
+              </button>
+            )
+          })}
+        </div>
+
+        {/* Bottom Account Button */}
+        <div className="pt-4 mt-4 border-t border-brand-border">
+          <button 
+            onClick={() => handleNavigation('account')}
+            className={`w-full flex items-center space-x-3 px-4 py-3 rounded-[10px] transition-colors ${
+              currentView === 'account' 
+                ? 'bg-brand-offwhite text-brand-techblue font-semibold' 
+                : 'text-brand-slate hover:bg-brand-offwhite hover:text-brand-navy font-medium'
+            }`}
+          >
+            <UserCircle className="w-5 h-5" />
+            <span>My Account</span>
           </button>
         </div>
       </nav>
