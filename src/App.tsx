@@ -2,12 +2,13 @@ import { useState, useEffect } from 'react'
 import { AppLayout } from './components/layout/AppLayout'
 import { Login } from './pages/Login'
 import { Settings } from './pages/Settings'
+import { Patients } from './pages/Patients' // <-- I added the missing import here!
 import { supabase } from './lib/supabase'
 
 function App() {
   const [session, setSession] = useState<any>(null)
   const [loading, setLoading] = useState(true)
-  const [currentView, setCurrentView] = useState<'dashboard' | 'settings'>('dashboard')
+  const [currentView, setCurrentView] = useState<'dashboard' | 'settings' | 'patients'>('dashboard')
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -47,6 +48,12 @@ function App() {
             >
               Settings
             </button>
+            <button 
+              onClick={() => setCurrentView('patients')}
+              className={`font-semibold transition-colors ${currentView === 'patients' ? 'text-brand-techblue' : 'text-brand-slate hover:text-brand-navy'}`}
+            >
+              Patients     
+            </button>
           </div>
           
           <div className="flex items-center space-x-4">
@@ -69,6 +76,7 @@ function App() {
         )}
 
         {currentView === 'settings' && <Settings />}
+        {currentView === 'patients' && <Patients />}
 
       </div>
     </AppLayout>
