@@ -5,7 +5,8 @@ import { Settings } from './pages/Settings'
 import { Patients } from './pages/Patients'
 import { supabase } from './lib/supabase'
 import { Button } from './components/ui/Button'
-import { Appointments } from './pages/Appointments' // <-- Add this!
+import { Appointments } from './pages/Appointments'
+import { Dashboard } from './pages/Dashboard'
 
 function App() {
   const [session, setSession] = useState<any>(null)
@@ -35,13 +36,7 @@ function App() {
     <AppLayout currentView={currentView} onNavigate={setCurrentView}>
       <div className="space-y-6 animate-in fade-in duration-300">
         
-        {/* Dynamic Content Rendering */}
-        {currentView === 'dashboard' && (
-          <div className="p-6 bg-white border border-brand-border rounded-[12px] shadow-card">
-            <h2 className="text-xl font-bold text-brand-navy mb-4">Your Dashboard</h2>
-            <p className="text-brand-slate">Welcome back to Dentiq. Overview features coming soon.</p>
-          </div>
-        )}
+        {currentView === 'dashboard' && <Dashboard />}
 
         {currentView === 'appointments' && <Appointments />}
 
