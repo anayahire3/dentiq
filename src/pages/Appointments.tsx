@@ -17,7 +17,7 @@ export const Appointments = () => {
   
   // Form State
   const [isWalkIn, setIsWalkIn] = useState(false)
-  const [walkInForm, setWalkInForm] = useState({ name: '', phone: '+91', email: '' }) // <-- Added email state
+  const [walkInForm, setWalkInForm] = useState({ name: '', phone: '+91', email: '' })
   const [form, setForm] = useState({
     patient_id: '',
     provider_id: '',
@@ -38,7 +38,6 @@ export const Appointments = () => {
     const { data: provData } = await supabase.from('providers').select('id, name').eq('is_active', true)
     if (provData) setProviders(provData)
 
-    // We now fetch the email as well!
     const { data: patData } = await supabase.from('patients').select('id, name, phone, email').order('name')
     if (patData) setPatients(patData)
   }
@@ -97,7 +96,7 @@ export const Appointments = () => {
             clinic_id: member.clinic_id,
             name: walkInForm.name,
             phone: walkInForm.phone,
-            email: walkInForm.email || null, // <-- Save email to patient record
+            email: walkInForm.email || null,
             gender: 'Other'
           })
           .select()
@@ -112,14 +111,12 @@ export const Appointments = () => {
       } else if (!finalPatientId) {
         throw new Error("Please select a patient.")
       } else {
-        // If it's an existing patient, find their email from our loaded list
         const existingPatient = patients.find(p => p.id === finalPatientId)
         if (existingPatient?.email) {
           appointmentEmail = existingPatient.email
         }
       }
 
-      // Time Validation
       const startDateTime = new Date(selectedDate)
       const [startH, startM] = form.start_time.split(':')
       startDateTime.setHours(parseInt(startH), parseInt(startM), 0, 0)
@@ -132,7 +129,6 @@ export const Appointments = () => {
         throw new Error("End time must be after start time")
       }
 
-      // Book the Appointment
       const { error } = await supabase.from('appointments').insert({
         clinic_id: member.clinic_id,
         patient_id: finalPatientId,
@@ -140,7 +136,7 @@ export const Appointments = () => {
         start_time: startDateTime.toISOString(),
         end_time: endDateTime.toISOString(),
         reason: form.reason,
-        contact_email: appointmentEmail || null // <-- Attach email to the appointment!
+        contact_email: appointmentEmail || null
       })
 
       if (error) {
@@ -150,7 +146,6 @@ export const Appointments = () => {
         throw error
       }
 
-      // Success cleanup
       setShowModal(false)
       setIsWalkIn(false)
       setWalkInForm({ name: '', phone: '+91', email: '' })
@@ -161,6 +156,14 @@ export const Appointments = () => {
     } finally {
       setSaving(false)
     }
+  }
+
+  // --- NEW: Update Status directly from the list ---
+  const handleUpdateStatus = async (id: string, newStatus: string) => {
+    setLoading(true)
+    const { error } = await supabase.from('appointments').update({ status: newStatus }).eq('id', id)
+    if (error) alert("Error updating status: " + error.message)
+    loadAppointmentsForDate(selectedDate)
   }
 
   const formatTime = (isoString: string) => {
@@ -237,10 +240,23 @@ export const Appointments = () => {
                   {apt.reason && <p className="text-sm text-brand-darkslate mt-2 italic">"{apt.reason}"</p>}
                 </div>
 
+                {/* NEW: Interactive Status Dropdown */}
                 <div>
-                  <span className="px-3 py-1 bg-status-success-bg text-status-success-text text-xs font-bold rounded-full border border-green-200">
-                    {apt.status}
-                  </span>
+                  <select 
+                    value={apt.status}
+                    onChange={(e) => handleUpdateStatus(apt.id, e.target.value)}
+                    className={`text-xs font-bold rounded-full px-3 py-1 border outline-none cursor-pointer appearance-none text-center ${
+                      apt.status === 'Scheduled' ? 'bg-brand-offwhite text-brand-techblue border-brand-techblue/30' :
+                      apt.status === 'Completed' ? 'bg-status-success-bg text-status-success-text border-green-200' :
+                      apt.status === 'No-show' ? 'bg-status-danger-bg text-status-danger-text border-red-200' :
+                      'bg-gray-100 text-gray-600 border-gray-200'
+                    }`}
+                  >
+                    <option value="Scheduled">Scheduled</option>
+                    <option value="Completed">Completed</option>
+                    <option value="No-show">No-show</option>
+                    <option value="Cancelled">Cancelled</option>
+                  </select>
                 </div>
                 
               </div>
@@ -265,7 +281,6 @@ export const Appointments = () => {
                 </div>
               )}
 
-              {/* DYNAMIC PATIENT SELECTION */}
               {!isWalkIn ? (
                 <div>
                   <label className="block text-sm font-medium text-brand-darkslate mb-1">Select Patient</label>
@@ -294,9 +309,8 @@ export const Appointments = () => {
                     required type="tel" maxLength={13} placeholder="+919876543210" value={walkInForm.phone} onChange={e => setWalkInForm({...walkInForm, phone: e.target.value})}
                     className="w-full p-2 border border-brand-border rounded-[8px] text-sm focus:ring-2 focus:ring-brand-techblue outline-none"
                   />
-                  {/* NEW EMAIL FIELD */}
                   <input 
-                    type="email" placeholder="Email Address" value={walkInForm.email} onChange={e => setWalkInForm({...walkInForm, email: e.target.value})}
+                    type="email" placeholder="Email Address (Optional)" value={walkInForm.email} onChange={e => setWalkInForm({...walkInForm, email: e.target.value})}
                     className="w-full p-2 border border-brand-border rounded-[8px] text-sm focus:ring-2 focus:ring-brand-techblue outline-none"
                   />
                 </div>
