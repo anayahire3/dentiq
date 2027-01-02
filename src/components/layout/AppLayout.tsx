@@ -4,10 +4,12 @@ import { Calendar, Users, Activity, Settings, Menu, UserCircle } from 'lucide-re
 interface AppLayoutProps {
   children: React.ReactNode;
   currentView?: string;
-  onNavigate?: (view: 'dashboard' | 'settings' | 'patients' | 'appointments' | 'account') => void;
+  onNavigate?: (view: 'dashboard' | 'settings' | 'patients' | 'appointments' | 'account' | 'admin') => void;
+  isOwner?: boolean;
+  hasClinic?: boolean;
 }
 
-export const AppLayout = ({ children, currentView = 'dashboard', onNavigate }: AppLayoutProps) => {
+export const AppLayout = ({ children, currentView = 'dashboard', onNavigate, isOwner = false, hasClinic = false }: AppLayoutProps) => {
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false)
 
   const navItems = [
@@ -32,18 +34,19 @@ export const AppLayout = ({ children, currentView = 'dashboard', onNavigate }: A
         </button>
       </div>
 
-      {/* Sidebar (Desktop) / Dropdown (Mobile) */}
+      {/* Sidebar (Desktop) / Dropdown (Mobile) - NOW STICKY ON DESKTOP! */}
       <nav className={`
         ${mobileMenuOpen ? 'block' : 'hidden'} 
         md:flex flex-col w-full md:w-64 bg-white border-r border-brand-border p-4 shrink-0
+        md:sticky md:top-0 md:h-screen
       `}>
         <div className="hidden md:block font-bold text-brand-navy text-2xl mb-8 px-4">
           Dentiq<span className="text-brand-teal">.</span>
         </div>
         
-        {/* Main Navigation Links */}
+        {/* Main Navigation Links - ONLY VISIBLE TO CLINIC STAFF */}
         <div className="space-y-2 flex-1">
-          {navItems.map((item) => {
+          {hasClinic && navItems.map((item) => {
             const Icon = item.icon;
             const isActive = currentView === item.id;
             
@@ -62,9 +65,20 @@ export const AppLayout = ({ children, currentView = 'dashboard', onNavigate }: A
               </button>
             )
           })}
+
+          {/* SPECIAL OWNER BUTTON */}
+          {isOwner && (
+            <button 
+              onClick={() => handleNavigation('admin')}
+              className={`w-full flex items-center space-x-3 px-4 py-3 rounded-[10px] transition-colors bg-brand-navy text-white hover:bg-[#0c2049] shadow-md ${hasClinic ? 'mt-6' : ''}`}
+            >
+              <Activity className="w-5 h-5 text-brand-teal" />
+              <span className="font-bold">Platform Admin</span>
+            </button>
+          )}
         </div>
 
-        {/* Bottom Account Button */}
+        {/* Bottom Account Button - PERFECTLY PINNED TO BOTTOM */}
         <div className="pt-4 mt-4 border-t border-brand-border">
           <button 
             onClick={() => handleNavigation('account')}
@@ -80,7 +94,7 @@ export const AppLayout = ({ children, currentView = 'dashboard', onNavigate }: A
         </div>
       </nav>
 
-      {/* Main Content Area */}
+      {/* Main Content Area - SCROLLS INDEPENDENTLY */}
       <main className="flex-1 p-4 md:p-8 max-w-7xl mx-auto w-full">
         {children}
       </main>
